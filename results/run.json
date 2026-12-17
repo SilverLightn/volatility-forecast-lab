@@ -1,0 +1,20 @@
+{
+  "train_start": "2011-01-04",
+  "first_retrain_year": 2018,
+  "test_first_forecast": "2020-01-02",
+  "test_last_forecast": "2025-07-31",
+  "test_last_label_available": "2025-08-29",
+  "test_sessions": 1402,
+  "horizon_sessions": 21,
+  "equity_archive_sha256": "cacd411f13a599a2729b46ef39d922be88a84e82630a762ab80440cf4a4ee316",
+  "cboe_through_equity_end_sha256": {
+    "VIX": "34d64b5158e37dea9d1823763560dac308a03bb85b3036e465da9e2799a9c2be",
+    "VIX9D": "ea0d2acc1e743ce6afca8291f4440f3b28ffb35561deea17c62c557015e87104",
+    "VIX3M": "e8691832d39136ba8ea23bf700527d935ea6635f6da5a0c49d637a74fdda76ed"
+  },
+  "curve_incremental_qlike_improvement": -0.001448229472070148,
+  "curve_incremental_qlike_improvement_block63_ci95": [
+    -0.0435936331829144,
+    0.030164170186257534
+  ]
+}
