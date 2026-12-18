@@ -75,17 +75,27 @@ def annual_predictions(panel):
     return pd.concat(chunks).sort_index()
 
 
-def upper_forecasts(predictions, model, window=252, level=0.90):
+def upper_forecasts(predictions, model, window=252, level=0.90, half_life=None):
     """Forecast-time-calibrated multiplicative bounds with labels delayed by HORIZON."""
     history = predictions[[model, "actual", "label_available"]].copy()
     ratios = (history["actual"] / history[model]).to_numpy()
     arrived = history["label_available"].to_numpy()
     upper = np.full(len(history), np.nan)
+    if half_life is not None:
+        # Weights are ordered from oldest to newest among matured residuals.
+        weights = np.exp2(np.arange(1 - window, 1) / half_life)
+        weight_target = level * weights.sum()
     for i, t in enumerate(history.index):
         available = ratios[arrived <= t.to_datetime64()][-window:]
         if len(available) == window:
-            rank = min(window, int(np.ceil((window + 1) * level)))
-            upper[i] = history[model].iloc[i] * np.partition(available, rank - 1)[rank - 1]
+            if half_life is None:
+                rank = min(window, int(np.ceil((window + 1) * level)))
+                quantile = np.partition(available, rank - 1)[rank - 1]
+            else:
+                order = np.argsort(available, kind="stable")
+                rank = np.searchsorted(np.cumsum(weights[order]), weight_target)
+                quantile = available[order[rank]]
+            upper[i] = history[model].iloc[i] * quantile
     return upper
 
 
@@ -101,6 +111,37 @@ def block_interval(values, block=63):
     idx = (start[:, :, None] + np.arange(block)) % n
     sampled = values[idx.reshape(len(start), -1)[:, :n]].mean(axis=1)
     return np.quantile(sampled, [0.025, 0.975]).tolist()
+
+
+def calibration_comparison(predictions, test, rolling_upper, output):
+    """Evaluate equal-weight and recency-weighted upper bounds on matched dates."""
+    model = "har_rv_vix_curve"
+    weighted = pd.Series(upper_forecasts(predictions, model, half_life=63), index=predictions.index)
+    compared = test[["actual", "vix_implied"]].assign(rolling=rolling_upper, weighted=weighted).dropna()
+    regimes = {
+        "all": compared,
+        "vix_below_20": compared[compared["vix_implied"] < 0.20**2],
+        "vix_at_least_20": compared[compared["vix_implied"] >= 0.20**2],
+    }
+    rows = []
+    for regime, sample in regimes.items():
+        for method in ("rolling", "weighted"):
+            error = sample["actual"] - sample[method]
+            rows.append({
+                "regime": regime, "method": method, "sessions": len(sample),
+                "coverage_pct": 100 * error.le(0).mean(),
+                "mean_upper_volatility_pct": 100 * np.sqrt(sample[method]).mean(),
+                "pinball_var": np.maximum(.9 * error, -.1 * error).mean(),
+            })
+    pd.DataFrame(rows).to_csv(output / "calibration.csv", index=False, float_format="%.8f")
+    rolling_hit = compared["actual"].le(compared["rolling"])
+    weighted_hit = compared["actual"].le(compared["weighted"])
+    change_pp = 100.0 * (weighted_hit.astype(int) - rolling_hit.astype(int)).to_numpy()
+    return {
+        "weight_half_life_observations": 63, "matched_test_sessions": len(compared),
+        "weighted_minus_rolling_coverage_pp": float(change_pp.mean()),
+        "weighted_minus_rolling_coverage_block63_ci95_pp": block_interval(change_pp),
+    }
 
 
 def read_inputs(root):
@@ -172,10 +213,11 @@ def run(root, output):
         "curve_incremental_qlike_improvement": float(change.mean()),
         "curve_incremental_qlike_improvement_block63_ci95": block_interval(change),
     }
-    (output / "run.json").write_text(json.dumps(meta, indent=2) + "\n")
-
     key = "har_rv_vix_curve"
     u = pd.Series(bounds[key], index=predictions.index).loc[test.index]
+    meta["calibration_comparison"] = calibration_comparison(predictions, test, u, output)
+    (output / "run.json").write_text(json.dumps(meta, indent=2) + "\n")
+
     fig, ax = plt.subplots(figsize=(8, 3.8), layout="constrained")
     ax.plot(test.index, 100 * np.sqrt(u), color="#c66123", alpha=0.9, lw=0.9, label="90% upper forecast")
     ax.plot(test.index, 100 * np.sqrt(actual), color="#234d75", alpha=0.85, lw=1.1, label="Realized")

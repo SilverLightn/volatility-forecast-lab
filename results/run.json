@@ -16,5 +16,14 @@
   "curve_incremental_qlike_improvement_block63_ci95": [
     -0.0435936331829144,
     0.030164170186257534
-  ]
+  ],
+  "calibration_comparison": {
+    "weight_half_life_observations": 63,
+    "matched_test_sessions": 1402,
+    "weighted_minus_rolling_coverage_pp": 0.8559201141226819,
+    "weighted_minus_rolling_coverage_block63_ci95_pp": [
+      -1.355206847360913,
+      3.282810271041376
+    ]
+  }
 }

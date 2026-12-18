@@ -35,6 +35,15 @@ class ForecastTimingTests(unittest.TestCase):
         self.assertEqual(qlike(0.04, 0.04), 0.0)
         self.assertGreater(qlike(0.04, 0.02), 0.0)
 
+    def test_recency_weights_are_assigned_before_sorting_matured_residuals(self):
+        days = pd.bdate_range("2024-01-01", periods=7)
+        f = pd.DataFrame({"model": 1.0, "actual": [8., 2., 1., 5., 1000., 1., 1.],
+                          "label_available": days + pd.offsets.BDay(2)}, index=days)
+        bounds = upper_forecasts(f, "model", window=4, level=.5, half_life=1)
+        self.assertTrue(np.isnan(bounds[4]))
+        self.assertEqual(bounds[5], 5.0)
+        self.assertEqual(bounds[6], 1000.0)
+
 
 if __name__ == "__main__":
     unittest.main()
