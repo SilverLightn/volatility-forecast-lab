@@ -36,6 +36,23 @@ I kept the same curve point forecasts and last 252 matured residuals, then compa
 
 Coverage rose by **0.86 pp**, with a 63-session block bootstrap interval of **[−1.36, +3.28] pp**. The weighted bound was higher on average (28.52% versus 26.97% annualized volatility) and its variance pinball loss worsened (0.02223 versus 0.01819). Both methods missed the 90% target when VIX was below 20. This is a retrospective sensitivity check on the original holdout. [Calibration metrics](results/calibration.csv)
 
+## Can delayed feedback improve the forecast combination?
+
+A fixed 50/50 geometric blend of VIX-squared and HAR-curve variance is hard to beat. I compared it with a deliberately simple online ensemble: eleven candidate log-variance blends (VIX weights 0.0, 0.1, …, 1.0), scored on the last 252 fully matured out-of-sample forecast errors. A softmax over negative mean QLIKE with temperature 0.20 determines the candidate weights; the ensemble is geometric, so the resulting VIX weight is the probability-weighted grid average. No future realized variance can change the weight until its full 21-session window closes.
+
+![VIX weights and cumulative QLIKE difference from the raw VIX benchmark](results/ensemble/weight_path.png)
+
+| Forecast | QLIKE ↓ | Volatility MAE (pp) ↓ |
+|---|---:|---:|
+| VIX squared | **0.4747** | 7.07 |
+| HAR + VIX curve | 0.5304 | **5.65** |
+| 50/50 log blend | 0.4881 | 6.22 |
+| Delayed-feedback log blend | 0.4976 | 6.35 |
+
+The adaptive blend's VIX weight ranged from 0.411 to 0.733. It underperformed the fixed blend by 0.00955 QLIKE (paired circular 63-session block bootstrap 95% interval for **fixed minus adaptive**: [−0.02054, −0.00086]). Relative to raw VIX, the improvement was −0.02292 [−0.14113, +0.04437]. More flexible weighting did not improve the overall forecast. The delayed weights can respond slowly to changing regimes, especially because the outcome itself arrives three to four weeks after the forecast. This is a new retrospective sensitivity check on the **same** 1,402 previously examined dates, not a fresh independent evaluation or a tuned strategy. The two hyperparameters were fixed before this run, not optimized on the reported interval.
+
+Run `python ensemble.py` to regenerate the [annual and regime metrics](results/ensemble/metrics.csv), [paired contrasts](results/ensemble/run.json), figure, and date-level predictions. Tests perturb an unmatured label, assert that the current weight remains unchanged, and verify that the geometric blend stays inside the component forecast range. An independent forward holdout would be required before selecting a weighting rule.
+
 ## Reproduce
 
 ```bash
