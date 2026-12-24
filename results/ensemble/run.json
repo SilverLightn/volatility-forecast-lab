@@ -1,0 +1,55 @@
+{
+  "window_matured_forecasts": 252,
+  "temperature": 0.2,
+  "vix_weight_grid": [
+    0.0,
+    0.1,
+    0.2,
+    0.30000000000000004,
+    0.4,
+    0.5,
+    0.6000000000000001,
+    0.7000000000000001,
+    0.8,
+    0.9,
+    1.0
+  ],
+  "test_first_forecast": "2020-01-02",
+  "test_last_forecast": "2025-07-31",
+  "sessions": 1402,
+  "weights_min_max": [
+    0.41057458112929085,
+    0.7330442377539089
+  ],
+  "cboe_through_equity_end_sha256": {
+    "VIX": "34d64b5158e37dea9d1823763560dac308a03bb85b3036e465da9e2799a9c2be",
+    "VIX9D": "ea0d2acc1e743ce6afca8291f4440f3b28ffb35561deea17c62c557015e87104",
+    "VIX3M": "e8691832d39136ba8ea23bf700527d935ea6635f6da5a0c49d637a74fdda76ed"
+  },
+  "paired_qlike_contrasts": [
+    {
+      "baseline": "har_rv_vix_curve",
+      "qlike_improvement": 0.03281550372850449,
+      "block63_ci95": [
+        -0.04142617736586408,
+        0.15821183497077393
+      ]
+    },
+    {
+      "baseline": "equal_log_blend",
+      "qlike_improvement": -0.009549199833107962,
+      "block63_ci95": [
+        -0.020539691066914667,
+        -0.0008627353229682452
+      ]
+    },
+    {
+      "baseline": "vix_implied",
+      "qlike_improvement": -0.022916195954675846,
+      "block63_ci95": [
+        -0.14112771058240312,
+        0.0443654352505131
+      ]
+    }
+  ]
+}
